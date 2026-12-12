@@ -1,12 +1,4 @@
----
-title: AIQA
-emoji: 🧪
-colorFrom: indigo
-colorTo: blue
-sdk: docker
-app_port: 7860
-pinned: false
----
+**Live demo:** https://aiqa-h2jl.onrender.com
 
 # AIQA: Self-Learning AI System for Software Testing and Bug Detection
 
