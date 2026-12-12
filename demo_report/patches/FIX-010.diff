@@ -1,0 +1,12 @@
+--- a/shopcart/inventory.py
++++ b/shopcart/inventory.py
+@@ -1,7 +1,8 @@
+ """Inventory and receipts. DELIBERATELY DEFECTIVE demo code (security + duplication)."""
++import os
+ import ast
+ import sqlite3
+ 
+-API_KEY = "sk-live-4f9a8b7c6d5e4f3a2b1c"  # planted: hard-coded secret
++API_KEY = os.environ.get("API_KEY", "")  # planted: hard-coded secret
+ 
+ 

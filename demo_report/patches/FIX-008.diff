@@ -1,0 +1,9 @@
+--- a/shopcart/pricing.py
++++ b/shopcart/pricing.py
+@@ -30,5 +30,5 @@
+         total += v
+     # BUG (planted): divides by n - 1, and crashes on an empty list
+-    return total / (len(values) - 1)
++    return total / (len(values))
+ 
+ 

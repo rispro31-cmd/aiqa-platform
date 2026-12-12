@@ -1,0 +1,23 @@
+[1/8] Ingesting demo_project
+[2/8] Parsing source and dependencies
+[3/8] Static analysis, clone detection and code review (heuristic-reasoner (offline))
+[4/8] Generating unit tests
+[5/8] Running existing tests in the sandbox
+[6/8] Running existing + generated tests in the sandbox
+[7/8] Debugging: localising failures, trying fixes, verifying in the sandbox
+  [verified] FIX-001 shopcart/cart.py:add_item Default changed to None; a fresh object is created on each call.
+  [verified] FIX-002 shopcart/cart.py:total_quantity line 29: `len(items) - 1` -> `len(items)`
+  [proposed] FIX-003 shopcart/cart.py:find_item `== None` replaced with `is None`.
+  [needs human] shopcart.cart.remove_item: 1 failing test(s) not repaired automatically
+  [verified] FIX-004 shopcart/inventory.py:get_product Query rewritten with `?` placeholders; values are passed as bound parameters.
+  [verified] FIX-005 shopcart/inventory.py:load_settings `eval` replaced with `ast.literal_eval`, which only accepts Python literals.
+  [proposed] FIX-006 shopcart/inventory.py:restock_level `except:` narrowed to `except ZeroDivisionError:`.
+  [verified] FIX-007 shopcart/pricing.py:apply_discount line 17: `+` -> `-` in `price + price * percent / 100`
+  [verified] FIX-008 shopcart/pricing.py:average line 32: `len(values) - 1` -> `len(values)`
+  [verified] FIX-009 shopcart/pricing.py:qualifies_for_free_shipping line 44: `order_total > 50` -> `order_total >= 50`
+  [proposed] FIX-010 shopcart/inventory.py:<module> `API_KEY` is read from the environment instead of source code (rotate the leaked key).
+[8/8] Writing reports
+Done in 6.3s -> demo_report
+
+Defects: 14  Verified fixes: 7  Quality: 24.7 -> 71.3  Original unmodified: True
+Open demo_report/dashboard.html

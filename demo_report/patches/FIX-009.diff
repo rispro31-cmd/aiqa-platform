@@ -1,0 +1,9 @@
+--- a/shopcart/pricing.py
++++ b/shopcart/pricing.py
+@@ -42,5 +42,5 @@
+     """
+     # BUG (planted): should be >= (docstring says "50 or more")
+-    return order_total > 50
++    return order_total >= 50
+ 
+ 

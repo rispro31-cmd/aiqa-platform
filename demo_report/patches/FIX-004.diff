@@ -1,0 +1,9 @@
+--- a/shopcart/inventory.py
++++ b/shopcart/inventory.py
+@@ -9,5 +9,5 @@
+     cur = conn.cursor()
+     # planted: SQL injection via string formatting
+-    cur.execute(f"SELECT name, stock FROM products WHERE name = '{name}'")
++    cur.execute('SELECT name, stock FROM products WHERE name = ?', (name,))
+     return cur.fetchone()
+ 

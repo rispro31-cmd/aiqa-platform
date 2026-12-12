@@ -1,0 +1,9 @@
+--- a/shopcart/pricing.py
++++ b/shopcart/pricing.py
+@@ -15,5 +15,5 @@
+     """
+     # BUG (planted): adds the discount instead of subtracting it
+-    return price + price * percent / 100
++    return price - price * percent / 100
+ 
+ 

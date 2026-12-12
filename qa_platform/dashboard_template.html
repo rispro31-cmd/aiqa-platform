@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIQA Dashboard · __TITLE__</title>
+<meta name="claude:search" content="A code quality dashboard produced by an AI software testing platform. It shows defects by severity, test results before and after suggested fixes, coverage, and verified patches as diffs. Readers filter the defect table and expand rows to see causes and fixes. Similar to a static analysis or CI quality report.">
+<style>
+:root{--bg:#f6f6f4;--surface:#fff;--line:#e4e4e0;--text:#191919;--muted:#666;--good:#0aac23;--warn:#fbb315;--serious:#f18a59;--crit:#dc3c3d;--blue:#257de0;--info:#9c9c9c;--code:#f2f2ee;--add:#e6f6e9;--del:#fdecec}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--surface:#191919;--line:#2e2e2e;--text:#efefef;--muted:#9c9c9c;--blue:#338ced;--code:#222;--add:#14321b;--del:#3a1a1a}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+header{padding:20px 28px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 12px}.muted{color:var(--muted)}
+main{padding:20px 28px;display:grid;gap:18px;max-width:1400px;margin:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.tile .v{font-size:26px;font-weight:650}.tile .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.tile .d{font-size:12px;color:var(--muted)}.arrow{color:var(--muted);font-weight:400;font-size:18px;margin:0 4px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.sev-critical .dot{background:var(--crit)}.sev-high .dot{background:var(--serious)}.sev-medium .dot{background:var(--warn)}.sev-low .dot{background:var(--blue)}.sev-info .dot{background:var(--info)}
+.st-fix-verified{border-color:var(--good)}.st-needs-human{border-color:var(--crit)}
+.hbar{display:flex;align-items:center;gap:10px;margin:6px 0}.hbar .lab{width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.hbar .track{flex:1;height:14px}
+.hbar .fill{height:14px;border-radius:0 4px 4px 0;min-width:2px}.hbar .num{width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:16px;gap:2px;flex:1}.stack span{height:16px}.stack span:last-child{border-radius:0 4px 4px 0}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--muted);font-size:12px}tr.row{cursor:pointer}tr.row:hover{background:var(--code)}
+.detail td{background:var(--code)}.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+select,input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text)}
+pre.diff{margin:8px 0 0;padding:10px;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:auto;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace}
+pre.diff .a{background:var(--add)}pre.diff .r{background:var(--del)}pre.diff .h{color:var(--muted)}
+code{font:12px ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 4px;border-radius:4px}
+.ok{color:var(--good)}.bad{color:var(--crit)}.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button{font:inherit;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);cursor:pointer}.tabs button.on{background:var(--text);color:var(--surface)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>AI Code Quality Dashboard · <span id="pname"></span></h1>
+  <div class="muted" id="meta"></div></div>
+  <div id="safety"></div>
+</header>
+<main>
+  <section class="tiles" id="tiles"></section>
+  <section class="grid2">
+    <div class="card"><h2>Defects by severity</h2><div id="sev"></div><h2 style="margin-top:16px">Defects by category</h2><div id="cat"></div></div>
+    <div class="card"><h2>Test results per run</h2><div class="legend"><span><i class="dot" style="background:var(--good)"></i> passed</span><span><i class="dot" style="background:var(--crit)"></i> failed / error</span></div><div id="runs"></div>
+      <h2 style="margin-top:16px">Coverage by file (after fixes)</h2><div id="cov"></div></div>
+  </section>
+  <section class="card"><h2>Defects and recommended fixes</h2>
+    <div class="filters"><select id="fSev"><option value="">All severities</option></select><select id="fCat"><option value="">All categories</option></select><select id="fSt"><option value="">All statuses</option></select><input id="fQ" placeholder="Search file, function, text"></div>
+    <table><thead><tr><th>Severity</th><th>Category</th><th>Location</th><th>Defect</th><th>Detector</th><th>Status</th></tr></thead><tbody id="defects"></tbody></table>
+    <p class="muted" style="font-size:12px">Click a row for cause, suggestion and the verified patch.</p>
+  </section>
+  <section class="card"><h2>Failed test analysis (original code, existing + generated tests)</h2>
+    <table><thead><tr><th>Test</th><th>Function</th><th>Error</th><th>Observed</th><th>Likely cause</th><th>Status</th></tr></thead><tbody id="fa"></tbody></table></section>
+  <section class="card"><h2>Suggested corrections</h2><p class="muted">Applied to a shadow copy only, never to the original. Verified = previously failing tests pass in the sandbox with no regressions.</p><div id="fixes"></div></section>
+  <section class="grid2">
+    <div class="card"><h2>Maintainability</h2><table><thead><tr><th>File</th><th>LOC</th><th>Fns</th><th>Avg CC</th><th>Max CC</th><th>MI</th><th>Docs</th></tr></thead><tbody id="mi"></tbody></table>
+      <h2 style="margin-top:16px">Duplicated code</h2><div id="dups"></div></div>
+    <div class="card"><h2>Dependencies</h2><div id="deps"></div><h2 style="margin-top:16px">Self-learning: repair strategy ranking</h2><div id="learn"></div></div>
+  </section>
+  <section class="card"><h2>Generated tests</h2><div class="tabs" id="gtabs"></div><table><thead><tr><th>Test</th><th>Family</th><th>Target</th><th>Before fixes</th><th>After fixes</th></tr></thead><tbody id="gen"></tbody></table></section>
+</main>
+<script>
+const R = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const S = R.summary, SEVS = ["critical","high","medium","low","info"];
+const sevColor = {critical:"var(--crit)",high:"var(--serious)",medium:"var(--warn)",low:"var(--blue)",info:"var(--info)"};
+$("pname").textContent = R.project.name;
+$("meta").textContent = `${R.project.files} modules · ${R.project.functions} functions · ${R.project.loc} LOC · reasoner: ${R.reasoner} · ${R.generated_at}`;
+$("safety").innerHTML = `<span class="badge ${S.original_unmodified?'st-fix-verified':'st-needs-human'}">${S.original_unmodified?'✓ Original code unmodified':'✗ Original changed!'}</span> ` +
+  (R.execution.allowed ? `<span class="badge" title="${esc((R.execution.isolation||[]).join(', '))}">🔒 Sandboxed execution</span>` : `<span class="badge">Execution not authorised (static only)</span>`);
+const t = s => s || {passed:0,total:0,failed:0,error:0};
+const tile = (l, a, b, d) => `<div class="card tile"><div class="l">${l}</div><div class="v">${a}${b!==undefined?`<span class="arrow">→</span>${b}`:''}</div><div class="d">${d||''}</div></div>`;
+const g = t(S.tests_with_generated), a = t(S.tests_after_fixes), b0 = t(S.tests_before);
+$("tiles").innerHTML =
+  tile("Quality score", `${S.quality_before.score}`, `${S.quality_after.score}`, `grade ${S.quality_before.grade} → ${S.quality_after.grade}`) +
+  tile("Defects found", S.findings_total, undefined, SEVS.filter(s=>S.by_severity[s]).map(s=>`${S.by_severity[s]} ${s}`).join(" · ")) +
+  tile("Tests passing", `${g.passed}/${g.total}`, `${a.passed}/${a.total}`, `existing tests alone: ${b0.passed}/${b0.total}`) +
+  tile("Coverage", `${S.coverage_existing_tests ?? '–'}%`, `${S.coverage_after_fixes ?? '–'}%`, "statements + branches") +
+  tile("Fixes", S.fixes_verified, undefined, `verified · ${S.fixes_proposed} proposed · ${S.needs_human.length} need a human`);
+function hbars(el, entries, colorFn, max){
+  max = max || Math.max(1, ...entries.map(e=>e[1]));
+  $(el).innerHTML = entries.map(([k,v]) => `<div class="hbar" title="${esc(k)}: ${v}"><span class="lab">${esc(k)}</span><span class="track"><div class="fill" style="width:${100*v/max}%;background:${colorFn(k)}"></div></span><span class="num">${v}</span></div>`).join("");
+}
+hbars("sev", SEVS.map(s=>[s,S.by_severity[s]||0]), s=>sevColor[s]);
+hbars("cat", Object.entries(S.by_category).sort((a,b)=>b[1]-a[1]), ()=>"var(--blue)");
+const runRows = [["Existing tests", S.tests_before],["+ generated tests", S.tests_with_generated],["After fixes", S.tests_after_fixes]].filter(r=>r[1]);
+const rmax = Math.max(1, ...runRows.map(r=>r[1].total));
+$("runs").innerHTML = runRows.length ? runRows.map(([k,s])=>{const f=s.failed+s.error;return `<div class="hbar"><span class="lab">${k}</span><span class="track" style="display:flex"><span class="stack" style="flex:0 0 ${100*s.total/rmax}%"><span style="flex:${s.passed};background:var(--good)" title="${s.passed} passed"></span>${f?`<span style="flex:${f};background:var(--crit)" title="${f} failed or errored"></span>`:''}</span></span><span class="num">${s.passed}/${s.total}</span></div>`}).join("") : `<p class="muted">Not run.</p>`;
+const covFiles = R.runs.after?.coverage?.files || {};
+hbars("cov", Object.entries(covFiles).map(([f,c])=>[f.split("/").slice(-2).join("/"), c.percent]), ()=>"var(--blue)", 100);
+if(!Object.keys(covFiles).length) $("cov").innerHTML = `<p class="muted">Not run.</p>`;
+// defects
+const fixById = Object.fromEntries(R.fixes.map(f=>[f.id,f]));
+const diffHtml = d => `<pre class="diff">${esc(d).split("\n").map(l=>l.startsWith("+")&&!l.startsWith("+++")?`<span class="a">${l}</span>`:l.startsWith("-")&&!l.startsWith("---")?`<span class="r">${l}</span>`:l.startsWith("@@")?`<span class="h">${l}</span>`:l).join("\n")}</pre>`;
+const opts = (id, vals) => vals.forEach(v => $(id).insertAdjacentHTML("beforeend", `<option>${esc(v)}</option>`));
+opts("fSev", SEVS.filter(s=>S.by_severity[s])); opts("fCat", Object.keys(S.by_category)); opts("fSt", [...new Set(R.findings.map(f=>f.status))]);
+const sevBadge = s => `<span class="badge sev-${s}"><i class="dot"></i>${s}</span>`;
+function renderDefects(){
+  const fs=$("fSev").value, fc=$("fCat").value, st=$("fSt").value, q=$("fQ").value.toLowerCase();
+  const rows = R.findings.filter(f=>(!fs||f.severity===fs)&&(!fc||f.category===fc)&&(!st||f.status===st)&&(!q||JSON.stringify(f).toLowerCase().includes(q)));
+  $("defects").innerHTML = rows.map((f,i)=>`<tr class="row" data-i="${i}"><td>${sevBadge(f.severity)}</td><td>${esc(f.category)}</td><td><code>${esc(f.file)}:${f.line}</code>${f.function?`<br><span class="muted">${esc(f.function)}</span>`:''}</td><td>${esc(f.title)}</td><td class="muted">${esc(f.detector)}</td><td><span class="badge st-${f.status}">${esc(f.status)}${f.fix_id?' · '+esc(f.fix_id):''}</span></td></tr>
+  <tr class="detail" id="d${i}" hidden><td colspan="6"><div>${esc(f.message)}</div>${f.cause?`<div><b>Likely cause:</b> ${esc(f.cause)}</div>`:''}${f.suggestion?`<div><b>Recommended fix:</b> ${esc(f.suggestion)}</div>`:''}${(f.fix_id||'').split(', ').filter(Boolean).map(id=>fixById[id]?`<div style="margin-top:6px"><b>${id}</b> (${fixById[id].status}): ${esc(fixById[id].evidence)}</div>${diffHtml(fixById[id].diff)}`:'').join('')}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">No defects match.</td></tr>`;
+  document.querySelectorAll("tr.row").forEach(r=>r.onclick=()=>{const d=$("d"+r.dataset.i);d.hidden=!d.hidden});
+}
+["fSev","fCat","fSt","fQ"].forEach(id=>$(id).addEventListener("input",renderDefects)); renderDefects();
+$("fa").innerHTML = R.failure_analysis.map(x=>`<tr><td><code>${esc(x.test)}</code><br><span class="muted">${esc(x.family)}</span></td><td>${esc(x.functions.join(", "))}</td><td>${esc(x.error)}</td><td>${esc(x.observed)}</td><td>${esc(x.likely_cause)}<br><span class="muted">${esc(x.suggestion)}</span></td><td><span class="badge ${x.status.startsWith('fixed')?'st-fix-verified':x.status==='needs human'?'st-needs-human':''}">${esc(x.status)}</span></td></tr>`).join("") || `<tr><td colspan="6" class="muted">No failures (or execution not authorised).</td></tr>`;
+$("fixes").innerHTML = R.fixes.map(f=>`<details style="margin-bottom:8px"><summary><b>${f.id}</b> <code>${esc(f.file)}</code> ${esc(f.function)} · <span class="badge ${f.status==='verified'?'st-fix-verified':''}">${f.status}</span> <span class="muted">${f.origin} · ${esc(f.operator)}</span><br><span style="margin-left:18px">${esc(f.description)}</span></summary><div class="muted" style="margin-top:6px">${esc(f.evidence)} ${f.tests_fixed.length?'Fixed: '+f.tests_fixed.map(esc).join(', '):''}</div>${diffHtml(f.diff)}</details>`).join("") || `<p class="muted">No fixes.</p>`;
+$("mi").innerHTML = R.metrics.map(m=>`<tr><td><code>${esc(m.file)}</code></td><td>${m.loc}</td><td>${m.functions}</td><td>${m.avg_complexity}</td><td>${m.max_complexity}</td><td>${m.maintainability_index??'–'} ${m.rank?`(${m.rank})`:''}</td><td>${m.doc_coverage}%</td></tr>`).join("");
+$("dups").innerHTML = R.duplicates.map(c=>`<div>• ${c.locations.map(l=>`<code>${esc(l.file)}:${l.start}-${l.end}</code> ${esc(l.function)}`).join(" ≈ ")}</div>`).join("") || `<p class="muted">None found.</p>`;
+const D = R.dependencies;
+$("deps").innerHTML = `<div><b>Third-party:</b> ${Object.keys(D.external).map(esc).join(", ")||'none'}</div><div><b>Declared:</b> ${D.declared.map(esc).join(", ")||'none'}</div><div><b>Imported but undeclared:</b> ${D.undeclared.map(esc).join(", ")||'none'}</div><div style="margin-top:6px"><b>Internal imports:</b><br>${Object.entries(D.internal).map(([k,v])=>`<code>${esc(k)}</code> → ${v.length?v.map(esc).join(', '):'<span class="muted">none</span>'}`).join("<br>")}</div>`;
+const LR = R.learning;
+$("learn").innerHTML = LR.ranking_after.length ? `<p class="muted">Knowledge base after ${LR.runs_so_far} run(s). Strategies are tried in this order next time.</p><table><thead><tr><th>Strategy</th><th>Score</th><th>Success / tries</th></tr></thead><tbody>${LR.ranking_after.slice(0,12).map(r=>`<tr><td>${esc(r[0])}</td><td>${r[1]}</td><td>${r[2]}/${r[3]}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No repair attempts yet.</p>`;
+const before = Object.fromEntries((R.runs.generated?.cases||[]).map(c=>[c.name,c.outcome]));
+const after = Object.fromEntries((R.runs.after?.cases||[]).map(c=>[c.name,c.outcome]));
+const fams = ["all", ...Object.keys(R.generated_tests.families)];
+let fam = "all";
+const oc = o => o ? `<span class="${o==='passed'?'ok':'bad'}">${o==='passed'?'✓ passed':'✗ '+o}</span>` : '<span class="muted">–</span>';
+function renderGen(){
+  $("gtabs").innerHTML = fams.map(f=>`<button class="${f===fam?'on':''}" data-f="${f}">${f}${f!=='all'?' ('+R.generated_tests.families[f]+')':''}</button>`).join("");
+  document.querySelectorAll("#gtabs button").forEach(b=>b.onclick=()=>{fam=b.dataset.f;renderGen()});
+  $("gen").innerHTML = R.generated_tests.tests.filter(x=>fam==='all'||x.family===fam).map(x=>`<tr><td><code>${esc(x.name)}</code></td><td>${x.family}</td><td>${esc(x.function)}</td><td>${oc(before[x.name])}</td><td>${oc(after[x.name])}</td></tr>`).join("");
+}
+renderGen();
+</script>
+</body>
+</html>

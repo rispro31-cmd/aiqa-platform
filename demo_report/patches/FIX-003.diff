@@ -1,0 +1,9 @@
+--- a/shopcart/cart.py
++++ b/shopcart/cart.py
+@@ -42,5 +42,5 @@
+             return item
+     result = None
+-    if result == None:  # style defect: comparison to None with ==
++    if result is None:  # style defect: comparison to None with ==
+         return None
+ 

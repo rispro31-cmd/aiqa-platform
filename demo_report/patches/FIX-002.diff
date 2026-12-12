@@ -1,0 +1,9 @@
+--- a/shopcart/cart.py
++++ b/shopcart/cart.py
+@@ -27,5 +27,5 @@
+     total = 0
+     # BUG (planted): off-by-one, the last item is skipped
+-    for i in range(len(items) - 1):
++    for i in range(len(items)):
+         total += items[i]["qty"]
+     return total

@@ -1,0 +1,16 @@
+--- a/shopcart/cart.py
++++ b/shopcart/cart.py
+@@ -2,5 +2,5 @@
+ 
+ 
+-def add_item(name, cart=[]):
++def add_item(name, cart=None):
+     """Add ``name`` to a cart and return the cart.
+ 
+@@ -10,4 +10,6 @@
+     ['apple']
+     """
++    if cart is None:
++        cart = []
+     # BUG (planted): mutable default argument, state leaks between calls
+     cart.append(name)
